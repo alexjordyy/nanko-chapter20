@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NANKO — Chapter 20 | Netflix Original</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #141414;
+      color: #fff;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* ================= SCREEN MANAGEMENT ================= */
+    .screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: none;
+      flex-direction: column;
+      z-index: 10;
+    }
+    .screen.active { display: flex; }
+
+    /* ================= 1. NETFLIX HOME SCREEN ================= */
+    #home-screen {
+      background: #141414;
+      overflow-y: auto;
+    }
+    .navbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 68px;
+      padding: 0 4%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg, rgba(0,0,0,0.88) 0%, transparent 100%);
+      z-index: 50;
+    }
+    .nav-left { display: flex; align-items: center; gap: 32px; }
+    .netflix-logo {
+      color: #E50914;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-shadow: 0 2px 10px rgba(229, 9, 20, 0.4);
+    }
+    .nav-links { display: flex; gap: 20px; font-size: 14px; color: #e5e5e5; }
+    .nav-links span { cursor: pointer; transition: color 0.2s; }
+    .nav-links span:first-child { font-weight: 700; color: #fff; }
+    .nav-links span:hover { color: #b3b3b3; }
+    .profile-badge {
+      display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;
+    }
+    .profile-icon {
+      width: 36px; height: 36px; border-radius: 5px;
+      background: linear-gradient(135deg, #E50914, #ff6b6b);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .profile-icon img {
+      width: 100%; height: 100%; object-fit: cover; display: none;
+    }
+
+    /* Hero Banner */
+    .hero {
+      position: relative;
+      min-height: 76vh;
+      padding: 120px 4% 70px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background-color: #1a1418;
+      background-size: cover;
+      background-position: center 22%;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, #141414 14%, rgba(20,20,20,0.72) 48%, rgba(20,20,20,0.18) 100%),
+        linear-gradient(0deg, #141414 0%, rgba(20,20,20,0.25) 35%, rgba(20,20,20,0.4) 100%);
+      z-index: 1;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 640px;
+    }
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      color: #d4d4d4;
+      margin-bottom: 10px;
+    }
+    .hero-tag .n-letter {
+      color: #E50914;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+    .hero-title {
+      font-size: clamp(54px, 8vw, 108px);
+      font-weight: 900;
+      letter-spacing: 6px;
+      line-height: 1;
+      margin-bottom: 12px;
+      text-shadow: 0 6px 24px rgba(0,0,0,0.85);
+    }
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 15px;
+      margin-bottom: 18px;
+      color: #d0d0d0;
+    }
+    .match-score { color: #46d369; font-weight: 700; }
+    .age-badge {
+      border: 1px solid #999;
+      padding: 1px 6px;
+      font-size: 12px;
+      border-radius: 2px;
+    }
+    .hero-desc {
+      max-width: 540px;
+      font-size: 17px;
+      line-height: 1.5;
+      color: #f0f0f0;
+      margin-bottom: 28px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    }
+    .hero-buttons { display: flex; gap: 14px; flex-wrap: wrap; }
+    .btn-play {
+      background: #fff;
+      color: #000;
+      border: none;
+      padding: 13px 32px;
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.15s, background 0.2s;
+    }
+    .btn-play:hover { background: rgba(255,255,255,0.82); transform: scale(1.03); }
+    .btn-info {
+      background: rgba(109, 109, 110, 0.72);
+      color: #fff;
+      border: none;
+      padding: 13px 26px;
+      font-size: 17px;
+      font-weight: 600;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-info:hover { background: rgba(109, 109, 110, 0.45); }
+
+    /* Movie Row */
+    .row-section {
+      padding: 10px 4% 50px;
+      margin-top: -36px;
+      position: relative;
+      z-index: 5;
+    }
+    .row-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: #f0f0f0;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+    .movie-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 1050px) {
+      .movie-row { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+    }
+    .movie-card {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.25s, box-shadow 0.25s;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background-size: cover;
+      background-position: center 20%;
+    }
+    .movie-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.28) 50%, rgba(0,0,0,0.08) 100%);
+      z-index: 1;
+    }
+    .movie-card > * {
+      position: relative;
+      z-index: 2;
+    }
+    .movie-card:hover {
+      transform: scale(1.06);
+      z-index: 10;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.85);
+    }
+    .card-featured {
+      background-color: #3d080c;
+      border: 2px solid #E50914;
+    }
+    .card-1 { background-color: #2b1d3d; }
+    .card-2 { background-color: #1b3a4b; }
+    .card-3 { background-color: #4a2511; }
+    .card-4 { background-color: #1f3b2c; }
+    .card-badge {
+      position: absolute;
+      top: 10px; left: 10px;
+      background: #E50914;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 3px;
+      letter-spacing: 1px;
+      z-index: 3;
+    }
+    .card-title { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
+    .card-sub { font-size: 12px; color: #ddd; margin-top: 2px; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+
+    /* ================= 2. NETFLIX TUDUM INTRO SCREEN ================= */
+    #intro-screen {
+      background: #000;
+      align-items: center;
+      justify-content: center;
+    }
+    .tudum-n {
+      font-size: clamp(100px, 20vw, 220px);
+      font-weight: 900;
+      color: #E50914;
+      letter-spacing: 8px;
+      opacity: 0;
+      transform: scale(0.75);
+      text-shadow: 0 0 60px rgba(229, 9, 20, 0.85);
+      animation: tudumAnim 3.2s ease-out forwards;
+    }
+    .tudum-sub {
+      font-size: 22px;
+      letter-spacing: 8px;
+      color: #ddd;
+      margin-top: 10px;
+      opacity: 0;
+      animation: fadeSub 3.2s ease-out forwards;
+    }
+    @keyframes tudumAnim {
+      0% { opacity: 0; transform: scale(0.7); }
+      20% { opacity: 1; transform: scale(1.05); }
+      75% { opacity: 1; transform: scale(1.15); }
+      100% { opacity: 0; transform: scale(1.6); }
+    }
+    @keyframes fadeSub {
+      0%, 15% { opacity: 0; }
+      35%, 75% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* ================= 3. VINTAGE COUNTDOWN SCREEN ================= */
+    #countdown-screen {
+      background: #1c1915;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .film-circle {
+      position: relative;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      border: 6px solid rgba(235, 225, 205, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 28px rgba(235, 225, 205, 0.15);
+    }
+    .film-cross-h {
+      position: absolute;
+      width: 100vw; height: 2px;
+      background: rgba(235, 225, 205, 0.25);
+    }
+    .film-cross-v {
+      position: absolute;
+      height: 100vh; width: 2px;
+      background: rgba(235, 225, 205, 0.25);
+    }
+    .film-num {
+      font-size: 190px;
+      font-weight: 900;
+      color: #f0e6d2;
+      z-index: 2;
+      font-family: Georgia, serif;
+    }
+
+    /* ================= 4. VIDEO PLAYER SCREEN ================= */
+    #video-screen {
+      background: #000;
+      align-items: center;
+      justify-content: center;
+    }
+    #main-video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+    .video-fallback {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+      padding: 30px;
+    }
+    .video-fallback p { color: #ccc; max-width: 460px; line-height: 1.5; }
+    .skip-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 28px;
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+      z-index: 30;
+      transition: background 0.2s;
+    }
+    .skip-btn:hover { background: rgba(255,255,255,0.3); }
+
+    /* ================= 5. FINALE: BLOW CANDLES & LIGHTS OFF ================= */
+    #finale-screen {
+      background: radial-gradient(circle at 50% 45%, #2b1838 0%, #120b18 70%, #07050a 100%);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: background 1.8s ease;
+      overflow: hidden;
+    }
+    #finale-screen.lights-off {
+      background: radial-gradient(circle at 50% 50%, #0d0a12 0%, #020204 100%);
+    }
+    .blow-prompt {
+      font-size: clamp(28px, 5vw, 52px);
+      font-weight: 800;
+      color: #ffe08a;
+      margin-bottom: 14px;
+      min-height: 70px;
+      text-shadow: 0 0 25px rgba(255, 210, 100, 0.5);
+      transition: opacity 0.6s;
+    }
+    .blow-btn {
+      background: #E50914;
+      color: #fff;
+      border: none;
+      padding: 14px 34px;
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: 30px;
+      cursor: pointer;
+      margin-bottom: 36px;
+      box-shadow: 0 6px 24px rgba(229, 9, 20, 0.45);
+      transition: transform 0.2s, opacity 0.5s;
+    }
+    .blow-btn:hover { transform: scale(1.06); }
+
+    /* Cake */
+    .cake-container {
+      position: relative;
+      width: 340px;
+      height: 200px;
+      margin: 20px auto 30px;
+      transition: filter 1.8s ease;
+    }
+    #finale-screen.lights-off .cake-container {
+      filter: brightness(0.45);
+    }
+    .candles-row {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      z-index: 4;
+    }
+    .candle {
+      position: relative;
+      width: 8px;
+      height: 46px;
+      background: linear-gradient(180deg, #fff5d6, #ffd1dc);
+      border-radius: 3px;
+    }
+    .flame {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 10px;
+      height: 18px;
+      background: radial-gradient(circle at 50% 70%, #fff 10%, #ffd23f 55%, #ff6b00 100%);
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      box-shadow: 0 0 14px #ffb703, 0 0 28px rgba(255, 183, 3, 0.7);
+      animation: flicker 0.35s infinite alternate;
+      transition: opacity 0.6s, transform 0.6s;
+    }
+    .flame.out {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.1);
+      animation: none;
+    }
+    .smoke {
+      position: absolute;
+      top: -26px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 22px;
+      background: rgba(220, 220, 230, 0.45);
+      border-radius: 50%;
+      filter: blur(3px);
+      opacity: 0;
+    }
+    .smoke.puff {
+      animation: smokeRise 2s ease-out forwards;
+    }
+    @keyframes flicker {
+      0% { transform: translateX(-50%) scaleY(1) rotate(-2deg); }
+      100% { transform: translateX(-50%) scaleY(1.12) rotate(2deg); }
+    }
+    @keyframes smokeRise {
+      0% { opacity: 0.7; transform: translateX(-50%) translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-55px) scale(2.4); }
+    }
+
+    .cake-frosting {
+      position: absolute;
+      top: 62px;
+      left: 0; right: 0;
+      height: 36px;
+      background: #ff758f;
+      border-radius: 16px 16px 8px 8px;
+      z-index: 3;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    }
+    .cake-body {
+      position: absolute;
+      top: 84px;
+      left: 8px; right: 8px;
+      height: 105px;
+      background: linear-gradient(180deg, #f3c6a5 0%, #dfa67b 100%);
+      border-radius: 10px 10px 18px 18px;
+      z-index: 2;
+    }
+    .cake-plate {
+      position: absolute;
+      bottom: 0;
+      left: -20px; right: -20px;
+      height: 16px;
+      background: #e2e2e2;
+      border-radius: 50%;
+      z-index: 1;
+    }
+
+    /* Ending Line */
+    .ending-line {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 1.6s ease, transform 1.6s ease;
+      margin-top: 10px;
+    }
+    .ending-line.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .ending-line h1 {
+      font-size: clamp(36px, 6vw, 68px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #ffd166;
+      text-shadow: 0 0 30px rgba(255, 209, 102, 0.6);
+    }
+    .ending-line p {
+      font-size: 18px;
+      color: #d4d4d4;
+      margin-top: 8px;
+      letter-spacing: 2px;
+    }
+    .replay-btn {
+      margin-top: 24px;
+      background: transparent;
+      color: #bbb;
+      border: 1px solid #555;
+      padding: 8px 20px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .replay-btn:hover { color: #fff; border-color: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- ================= 1. NETFLIX HOME ================= -->
+  <div id="home-screen" class="screen active">
+    <nav class="navbar">
+      <div class="nav-left">
+        <div class="netflix-logo">NETFLIX</div>
+        <div class="nav-links">
+          <span>Home</span>
+          <span>Birthday Specials</span>
+          <span>My List</span>
+        </div>
+      </div>
+      <div class="profile-badge">
+        <span>Nanko</span>
+        <div class="profile-icon" id="profile-icon">
+          <img id="profile-img" alt="Nanko" />
+          <span id="profile-letter">N</span>
+        </div>
+      </div>
+    </nav>
+
+    <section class="hero" id="hero-banner">
+      <div class="hero-content">
+        <div class="hero-tag"><span class="n-letter">N</span> F I L M</div>
+        <h1 class="hero-title">NANKO</h1>
+        <div class="hero-meta">
+          <span class="match-score">100% Match</span>
+          <span>2026</span>
+          <span class="age-badge">CHAPTER 20</span>
+          <span>Birthday Special</span>
+        </div>
+        <p class="hero-desc">
+          A collection of the best pictures, favourite moments, and unforgettable memories
+          celebrating 20 iconic years of Nanko. Grab some popcorn and press play.
+        </p>
+        <div class="hero-buttons">
+          <button class="btn-play" onclick="startExperience()">&#9654; Play</button>
+          <button class="btn-info" onclick="startExperience()">&#9432; Watch Now</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="row-section">
+      <div class="row-title">Trending Now for Nanko's 20th</div>
+      <div class="movie-row">
+        <div class="movie-card card-featured" id="card-1" onclick="startExperience()">
+          <span class="card-badge">NEW RELEASE</span>
+          <div class="card-title">NANKO: CHAPTER 20</div>
+          <div class="card-sub">Click to Play • Birthday Film</div>
+        </div>
+        <div class="movie-card card-1" id="card-2" onclick="startExperience()">
+          <div class="card-title">My Best Pictures</div>
+          <div class="card-sub">Certified 10/10 Vibes</div>
+        </div>
+        <div class="movie-card card-2" id="card-3" onclick="startExperience()">
+          <div class="card-title">My Favourite Moments</div>
+          <div class="card-sub">Core Memories Unlocked</div>
+        </div>
+        <div class="movie-card card-3" id="card-4" onclick="startExperience()">
+          <div class="card-title">Little Moments, Big Memories</div>
+          <div class="card-sub">Unforgettable Days</div>
+        </div>
+        <div class="movie-card card-4" id="card-5" onclick="startExperience()">
+          <div class="card-title">The Cutie Nanko</div>
+          <div class="card-sub">20th Birthday Finale</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= 2. NETFLIX TUDUM INTRO ================= -->
+  <div id="intro-screen" class="screen">
+    <div class="tudum-n">NANKO</div>
+    <div class="tudum-sub">C H A P T E R &nbsp; 2 0</div>
+  </div>
+
+  <!-- ================= 3. VINTAGE COUNTDOWN ================= -->
+  <div id="countdown-screen" class="screen">
+    <div class="film-cross-h"></div>
+    <div class="film-cross-v"></div>
+    <div class="film-circle">
+      <div id="countdown-num" class="film-num">5</div>
+    </div>
+  </div>
+
+  <!-- ================= 4. CANVA VIDEO PLAYER ================= -->
+  <div id="video-screen" class="screen">
+    <video id="main-video" src="nanko_video.mp4" controls playsinline></video>
+    <div id="video-fallback" class="video-fallback">
+      <h2>Add Your Canva Video</h2>
+      <p>
+        Drop your Canva MP4 into this folder and name it <strong>nanko_video.mp4</strong>,
+        or pick it directly from your computer right now:
+      </p>
+      <input type="file" id="video-picker" accept="video/*" style="display:none" />
+      <button class="btn-play" onclick="document.getElementById('video-picker').click()">
+        Choose Video File
+      </button>
+    </div>
+    <button class="skip-btn" onclick="goToFinale()">Skip to Cake Finale &rarr;</button>
+  </div>
+
+  <!-- ================= 5. FINALE: BLOW CANDLES ================= -->
+  <div id="finale-screen" class="screen">
+    <div id="blow-prompt" class="blow-prompt">Make a Wish, Nanko!</div>
+    <button id="blow-btn" class="blow-btn" onclick="startBlowCountdown()">
+      Blow Candles in 3... 2... 1...
+    </button>
+
+    <div class="cake-container">
+      <div id="candles-row" class="candles-row"></div>
+      <div class="cake-frosting"></div>
+      <div class="cake-body"></div>
+      <div class="cake-plate"></div>
+    </div>
+
+    <div id="ending-line" class="ending-line">
+      <h1>The Cutie Nanko</h1>
+      <p>HAPPY 20TH BIRTHDAY!</p>
+      <button class="replay-btn" onclick="location.reload()">&#8635; Back to Netflix Home</button>
+    </div>
+  </div>
+
+  <!-- Optional: drop tudum.mp3 in the folder for exact OG sound -->
+  <audio id="custom-tudum" src="tudum.mp3" preload="auto"></audio>
+
+  <script>
+    // Auto-load local photos (.jpg, .jpeg, .png, .webp) for Hero, Cards & Profile
+    const EXTS = ['.jpg', '.jpeg', '.png', '.webp'];
+
+    function loadBgImage(elementId, baseName) {
+      const el = document.getElementById(elementId);
+      let idx = 0;
+      function tryNext() {
+        if (idx >= EXTS.length) return;
+        const url = baseName + EXTS[idx++];
+        const img = new Image();
+        img.onload = () => {
+          el.style.backgroundImage = `url('${url}')`;
+        };
+        img.onerror = tryNext;
+        img.src = url;
+      }
+      tryNext();
+    }
+
+    function loadProfileImage(baseNames) {
+      const imgEl = document.getElementById('profile-img');
+      const letterEl = document.getElementById('profile-letter');
+      const candidates = [];
+      baseNames.forEach(b => EXTS.forEach(e => candidates.push(b + e)));
+      let idx = 0;
+      function tryNext() {
+        if (idx >= candidates.length) return;
+        const url = candidates[idx++];
+        const tester = new Image();
+        tester.onload = () => {
+          imgEl.src = url;
+          imgEl.style.display = 'block';
+          letterEl.style.display = 'none';
+        };
+        tester.onerror = tryNext;
+        tester.src = url;
+      }
+      tryNext();
+    }
+
+    // Load Hero + 5 Cards + Profile Icon
+    loadBgImage('hero-banner', 'hero');
+    loadBgImage('card-1', 'card1');
+    loadBgImage('card-2', 'card2');
+    loadBgImage('card-3', 'card3');
+    loadBgImage('card-4', 'card4');
+    loadBgImage('card-5', 'card5');
+    loadProfileImage(['profile', 'card1', 'hero']);
+
+    // Build 20 candles on the cake
+    const candlesRow = document.getElementById('candles-row');
+    for (let i = 0; i < 20; i++) {
+      const c = document.createElement('div');
+      c.className = 'candle';
+      c.innerHTML = '<div class="flame"></div><div class="smoke"></div>';
+      candlesRow.appendChild(c);
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    // Synthesize OG Netflix-style "Ta-dum!" sound via Web Audio API
+    function playTudumSound() {
+      const customAudio = document.getElementById('custom-tudum');
+      customAudio.play().catch(() => {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const now = ctx.currentTime;
+
+          function hit(time, freq, dur, vol) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, time);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.45, time + dur);
+            gain.gain.setValueAtTime(vol, time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(time);
+            osc.stop(time + dur);
+          }
+
+          hit(now, 110, 0.25, 0.9);
+          hit(now, 55, 0.35, 1.0);
+          hit(now + 0.24, 92, 1.6, 1.0);
+          hit(now + 0.24, 46, 1.8, 1.0);
+          hit(now + 0.24, 185, 1.4, 0.35);
+          hit(now + 0.24, 277, 1.2, 0.2);
+        } catch (e) {}
+      });
+    }
+
+    function playBeep(freq = 880, dur = 0.08) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function playBlowSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const bufferSize = ctx.sampleRate * 0.7;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(600, ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.7);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.45, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      } catch (e) {}
+    }
+
+    function startExperience() {
+      showScreen('intro-screen');
+      playTudumSound();
+
+      setTimeout(() => {
+        startCountdown();
+      }, 3100);
+    }
+
+    function startCountdown() {
+      showScreen('countdown-screen');
+      const numEl = document.getElementById('countdown-num');
+      let count = 5;
+      numEl.textContent = count;
+      playBeep(700, 0.09);
+
+      const timer = setInterval(() => {
+        count--;
+        if (count >= 1) {
+          numEl.textContent = count;
+          playBeep(count === 1 ? 1050 : 700, 0.09);
+        } else {
+          clearInterval(timer);
+          playCanvaVideo();
+        }
+      }, 900);
+    }
+
+    const videoEl = document.getElementById('main-video');
+    const fallbackEl = document.getElementById('video-fallback');
+
+    function playCanvaVideo() {
+      showScreen('video-screen');
+      videoEl.style.display = 'block';
+      fallbackEl.style.display = 'none';
+      videoEl.currentTime = 0;
+      const playPromise = videoEl.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          if (videoEl.error || videoEl.readyState === 0) {
+            videoEl.style.display = 'none';
+            fallbackEl.style.display = 'flex';
+          }
+        });
+      }
+    }
+
+    videoEl.addEventListener('error', () => {
+      videoEl.style.display = 'none';
+      fallbackEl.style.display = 'flex';
+    });
+
+    videoEl.addEventListener('ended', () => {
+      goToFinale();
+    });
+
+    document.getElementById('video-picker').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        videoEl.src = URL.createObjectURL(file);
+        videoEl.style.display = 'block';
+        fallbackEl.style.display = 'none';
+        videoEl.play();
+      }
+    });
+
+    function goToFinale() {
+      videoEl.pause();
+      showScreen('finale-screen');
+    }
+
+    let blowing = false;
+    function startBlowCountdown() {
+      if (blowing) return;
+      blowing = true;
+      const promptEl = document.getElementById('blow-prompt');
+      const btnEl = document.getElementById('blow-btn');
+      btnEl.style.opacity = '0';
+      btnEl.style.pointerEvents = 'none';
+
+      const steps = ['Blow candles in 3...', '2...', '1...', 'UFFF! 💨'];
+      let i = 0;
+      promptEl.textContent = steps[0];
+      playBeep(660, 0.08);
+
+      const interval = setInterval(() => {
+        i++;
+        if (i < steps.length) {
+          promptEl.textContent = steps[i];
+          if (i < 3) {
+            playBeep(660 + i * 120, 0.08);
+          } else {
+            playBlowSound();
+            document.querySelectorAll('.flame').forEach(f => f.classList.add('out'));
+            document.querySelectorAll('.smoke').forEach(s => s.classList.add('puff'));
+            document.getElementById('finale-screen').classList.add('lights-off');
+
+            setTimeout(() => {
+              promptEl.style.opacity = '0';
+              document.getElementById('ending-line').classList.add('show');
+            }, 1300);
+          }
+        } else {
+          clearInterval(interval);
+        }
+      }, 950);
+    }
+  </script>
+</body>
+</html>
